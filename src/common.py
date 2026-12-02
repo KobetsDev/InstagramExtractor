@@ -1,4 +1,4 @@
-"""Shared helpers for Portrait Extractor.
+"""Shared helpers for Instagram Extractor.
 
 Only the Python standard library is used. Heavy lifting lives in FFmpeg,
 yt-dlp and the compiled Apple Vision helper (src/analyze.swift).
@@ -246,7 +246,7 @@ const fs = await import("node:fs");
 const cookies = await context.cookies(["https://www.instagram.com/", "https://www.instagram.com"]);
 if (!cookies.length) {{ console.log("__RESULT__" + JSON.stringify({{count: 0}})); }}
 else {{
-  const lines = ["# Netscape HTTP Cookie File", "# exported by portrait-extractor"];
+  const lines = ["# Netscape HTTP Cookie File", "# exported by Instagram Extractor"];
   for (const c of cookies) {{
     lines.push([c.domain, c.domain.startsWith(".") ? "TRUE" : "FALSE", c.path,
                 c.secure ? "TRUE" : "FALSE", c.expires && c.expires > 0 ? Math.floor(c.expires) : 0,

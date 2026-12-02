@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Portrait Extractor — local pipeline for building a portrait reference library.
+"""Instagram Extractor — local pipeline for building a portrait reference library.
 
 Usage:
   python3 src/cli.py collect   [--limit N]
@@ -105,7 +105,7 @@ def cmd_run(cfg: dict, args) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(description="Portrait Extractor")
+    ap = argparse.ArgumentParser(description="Instagram Extractor")
     ap.add_argument("--config", default=None, help="путь к config.json")
     sub = ap.add_subparsers(dest="command", required=True)
 

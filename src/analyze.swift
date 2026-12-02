@@ -1,4 +1,4 @@
-// vision-analyze — Apple Vision based frame analyzer for Portrait Extractor.
+// vision-analyze — Apple Vision based frame analyzer for Instagram Extractor.
 //
 // Protocol: one JSON object per line on stdin:
 //   {"path": "/abs/photo.jpg", "text": true, "classify": true, "body": true,
