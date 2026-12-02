@@ -1,0 +1,106 @@
+{
+  "profile_url": "https://www.instagram.com/your_profile/",
+  "paths": {
+    "output": "output",
+    "sources": "output/sources.json",
+    "videos": "output/videos",
+    "frames": "output/frames",
+    "candidates": "output/candidates",
+    "rejected": "output/rejected",
+    "selected": "output/selected",
+    "metadata": "output/metadata.json",
+    "decisions": "output/decisions.json",
+    "download_state": "output/videos.json",
+    "cookies": "output/cookies.txt",
+    "logs": "output/logs",
+    "gallery": "output/gallery.html"
+  },
+  "collection": {
+    "scroll_step": 1600,
+    "scroll_pause_ms": 900,
+    "stall_rounds": 8,
+    "max_scrolls": 400
+  },
+  "download": {
+    "format": "bv*",
+    "fallback_format": "b",
+    "strip_audio": true,
+    "retries": 2,
+    "delay_seconds": 2.5,
+    "max_videos": 0,
+    "cookies_from_browser": false,
+    "mode": "auto"
+  },
+  "frames": {
+    "fps": 2.0,
+    "jpeg_quality": 2,
+    "max_frames_per_video": 0
+  },
+  "analysis": {
+    "detect_text": true,
+    "detect_classification": true,
+    "detect_body": true,
+    "min_face_height_ratio": 0.07,
+    "min_face_area_ratio": 0.008,
+    "min_capture_quality": 0.45,
+    "min_sharpness": 14.0,
+    "min_brightness": 45.0,
+    "max_brightness": 220.0,
+    "max_overexposed_ratio": 0.1,
+    "max_underexposed_ratio": 0.28,
+    "max_abs_yaw_deg": 68.0,
+    "max_abs_roll_deg": 28.0,
+    "max_text_overlap_ratio": 0.02,
+    "reject_multiple_faces": true,
+    "medical_labels": [
+      "surgery",
+      "operating room",
+      "hospital",
+      "wound",
+      "blood",
+      "medical",
+      "clinic",
+      "patient",
+      "x-ray",
+      "injection",
+      "surgeon",
+      "operation",
+      "anatomy",
+      "surgical"
+    ],
+    "medical_label_min_confidence": 0.3,
+    "medical_text_keywords": [
+      "операц",
+      "пациент",
+      "до и после",
+      "до/после",
+      "диагноз",
+      "хирург",
+      "наркоз",
+      "узи"
+    ],
+    "text_level": "fast",
+    "min_saturation": 0.04
+  },
+  "dedupe": {
+    "hash_distance": 6,
+    "cross_video_hash_distance": 4,
+    "time_window_seconds": 2.0,
+    "pose_delta_deg": 8.0,
+    "smile_delta": 0.15
+  },
+  "categorize": {
+    "frontal_max_yaw": 15.0,
+    "three_quarter_max_yaw": 48.0,
+    "profile_max_yaw": 85.0,
+    "smile_threshold": 0.22,
+    "neutral_max_smile": 0.12,
+    "bust_min_face_ratio": 0.22,
+    "crop_padding": 2.1,
+    "crop_jpeg_quality": 95
+  },
+  "gallery": {
+    "host": "127.0.0.1",
+    "port": 8765
+  }
+}

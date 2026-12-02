@@ -1,0 +1,12 @@
+# Local configuration (profile URL, personal thresholds)
+config.json
+
+# All collected data: videos, frames, decisions, exports, cookies, logs
+output/
+
+# Build artefacts and caches
+.build/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

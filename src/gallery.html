@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portrait Extractor — галерея</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1f2430; --line: #2a3040;
+    --text: #e6e9ef; --muted: #8b93a5; --accent: #4f9cf9; --ok: #35c46b;
+    --bad: #e5534b; --warn: #e0a33e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 20; background: rgba(15,17,21,.94);
+           backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding: 10px 16px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { font-size: 15px; margin: 0 12px 0 0; font-weight: 600; letter-spacing: .2px; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  select, button, input[type="search"] {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  button { cursor: pointer; }
+  button:hover { border-color: #3d4658; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #07101f; font-weight: 600; }
+  button.ok { border-color: var(--ok); color: var(--ok); }
+  button.bad { border-color: var(--bad); color: var(--bad); }
+  .chip { padding: 5px 9px; border-radius: 999px; background: var(--panel2);
+          border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .chip.on { background: #1d3552; border-color: var(--accent); color: #cfe3ff; }
+  .stats { color: var(--muted); font-size: 12px; }
+  main { padding: 14px 16px 80px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .card { position: relative; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 10px; overflow: hidden; cursor: pointer; transition: transform .08s; }
+  .card:hover { transform: translateY(-1px); border-color: #3d4658; }
+  .card.approved { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
+  .card.rejected { opacity: .45; border-color: var(--bad); }
+  .card img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #000; }
+  .card .meta { padding: 6px 8px; display: flex; justify-content: space-between; gap: 6px;
+                font-size: 11px; color: var(--muted); }
+  .card .badges { position: absolute; left: 6px; top: 6px; display: flex; gap: 4px; flex-wrap: wrap; }
+  .badge { font-size: 10px; padding: 2px 6px; border-radius: 999px;
+           background: rgba(0,0,0,.62); color: #dfe6f3; border: 1px solid rgba(255,255,255,.16); }
+  .score { position: absolute; right: 6px; top: 6px; font-size: 11px; font-weight: 600;
+           padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,.62); }
+  .check { position: absolute; left: 6px; bottom: 34px; width: 20px; height: 20px;
+           accent-color: var(--accent); cursor: pointer; }
+  .empty { color: var(--muted); padding: 60px 0; text-align: center; }
+  /* lightbox */
+  .lb { position: fixed; inset: 0; z-index: 50; display: none; background: rgba(6,8,12,.94); }
+  .lb.open { display: flex; }
+  .lb .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 18px; min-width: 0; }
+  .lb .stage img { max-width: 100%; max-height: calc(100vh - 36px); object-fit: contain; }
+  .lb .side { width: 330px; background: var(--panel); border-left: 1px solid var(--line);
+              padding: 16px; overflow: auto; }
+  .lb .side h2 { font-size: 15px; margin: 0 0 4px; }
+  .lb .side .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; word-break: break-all; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 4px 8px; font-size: 12px; margin: 10px 0; }
+  .kv .k { color: var(--muted); }
+  .lb .actions { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
+  .lb .nav { display: flex; justify-content: space-between; margin-top: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .cropbox { margin-top: 14px; }
+  .cropbox img { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+  a { color: var(--accent); }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+           background: var(--panel2); border: 1px solid var(--line); padding: 9px 14px;
+           border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .2s; z-index: 80; }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  @media (max-width: 720px) { .lb { flex-direction: column; } .lb .side { width: auto; max-height: 45vh; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Portrait Extractor <span id="profile"></span></h1>
+    <span class="stats" id="stats"></span>
+    <span style="flex:1"></span>
+    <button id="btnExport" class="primary">Экспорт</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <select id="fPose">
+      <option value="">Ракурс: все</option>
+      <option value="frontal">Анфас</option>
+      <option value="three_quarter">3/4</option>
+      <option value="profile">Профиль</option>
+    </select>
+    <select id="fExpr">
+      <option value="">Выражение: все</option>
+      <option value="neutral">Нейтральное</option>
+      <option value="smile">Улыбка</option>
+    </select>
+    <select id="fFrame">
+      <option value="">Кадрирование: все</option>
+      <option value="bust">По плечи</option>
+      <option value="waist">По пояс</option>
+      <option value="full">Полный рост</option>
+    </select>
+    <select id="fDecision">
+      <option value="">Статус: все</option>
+      <option value="undecided">Не отмечено</option>
+      <option value="approved">Одобрено</option>
+      <option value="rejected">Отклонено</option>
+    </select>
+    <select id="fText">
+      <option value="">Текст: все</option>
+      <option value="clean">Без текста</option>
+      <option value="text">С текстом</option>
+    </select>
+    <select id="fSort">
+      <option value="score">Сортировка: качество</option>
+      <option value="time">Сортировка: видео/таймкод</option>
+    </select>
+    <input type="search" id="fSearch" placeholder="Поиск по видео…" style="width:150px">
+    <button id="btnAll">Выбрать всё</button>
+    <button id="btnNone">Снять</button>
+    <span class="stats" id="selCount"></span>
+  </div>
+</header>
+
+<main>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty hidden">Нет фотографий под текущими фильтрами.</div>
+  <div id="more" class="empty hidden" style="padding:24px 0">
+    <button id="btnMore" class="primary">Показать ещё</button>
+  </div>
+</main>
+
+<div class="lb" id="lb">
+  <div class="stage"><img id="lbImg" alt=""></div>
+  <div class="side">
+    <h2 id="lbTitle"></h2>
+    <div class="sub" id="lbSub"></div>
+    <div class="actions">
+      <button class="ok" id="lbApprove">Одобрить (A)</button>
+      <button class="bad" id="lbReject">Отклонить (R)</button>
+      <button id="lbReset">Сбросить</button>
+    </div>
+    <div class="tabs" id="lbTags"></div>
+    <div class="kv" id="lbKv"></div>
+    <div class="cropbox" id="lbCropBox">
+      <div class="k" style="color:var(--muted);font-size:12px;margin-bottom:6px">Портретный кроп</div>
+      <img id="lbCrop" alt="">
+    </div>
+    <div class="nav">
+      <button id="lbPrev">← Назад</button>
+      <button id="lbNext">Вперёд →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const state = {
+  photos: [], counts: {}, decisions: {}, selected: new Set(), visible: 300,
+  filters: { pose: '', expr: '', frame: '', decision: '', text: '', sort: 'score', search: '' },
+  current: null,
+};
+
+const POSE_LABEL = { frontal: 'анфас', three_quarter_left: '3/4 слева', three_quarter_right: '3/4 справа',
+  profile_left: 'профиль слева', profile_right: 'профиль справа' };
+const EXPR_LABEL = { neutral: 'нейтральное', smile: 'улыбка', other: '—' };
+const FRAME_LABEL = { bust: 'по плечи', waist: 'по пояс', full: 'полный рост' };
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function decisionOf(id) { return (state.decisions[id] || {}).decision || 'undecided'; }
+
+function filtered() {
+  const f = state.filters;
+  let list = state.photos.filter((p) => {
+    if (f.pose && !p.pose.startsWith(f.pose)) return false;
+    if (f.expr && p.expression !== f.expr) return false;
+    if (f.frame && p.framing !== f.frame) return false;
+    if (f.decision && decisionOf(p.id) !== f.decision) return false;
+    const ta = (p.metrics.text_area || 0);
+    if (f.text === 'clean' && ta >= 0.01) return false;
+    if (f.text === 'text' && ta < 0.01) return false;
+    if (f.search && !(p.video_id + ' ' + p.id).toLowerCase().includes(f.search.toLowerCase())) return false;
+    return true;
+  });
+  if (f.sort === 'score') list.sort((a, b) => b.score - a.score);
+  else list.sort((a, b) => (a.video_id + a.timecode).localeCompare(b.video_id + b.timecode));
+  return list;
+}
+
+function card(p) {
+  const d = decisionOf(p.id);
+  const el = document.createElement('div');
+  el.className = 'card' + (d === 'approved' ? ' approved' : d === 'rejected' ? ' rejected' : '');
+  el.dataset.id = p.id;
+  const badges = [POSE_LABEL[p.pose] || p.pose, EXPR_LABEL[p.expression], FRAME_LABEL[p.framing]]
+    .filter(Boolean).map((b) => `<span class="badge">${b}</span>`).join('');
+  el.innerHTML = `
+    <img loading="lazy" src="${p.thumb}" alt="">
+    <div class="badges">${badges}</div>
+    <div class="score">${p.score.toFixed(2)}</div>
+    <input class="check" type="checkbox" ${state.selected.has(p.id) ? 'checked' : ''}>
+    <div class="meta"><span>${p.video_id.slice(0, 10)}</span><span>${p.timecode.toFixed(1)}s</span></div>`;
+  el.addEventListener('click', (e) => {
+    if (e.target.classList.contains('check')) return;
+    openLightbox(p.id);
+  });
+  el.querySelector('.check').addEventListener('change', (e) => {
+    e.stopPropagation();
+    if (e.target.checked) state.selected.add(p.id); else state.selected.delete(p.id);
+    updateSelCount();
+  });
+  return el;
+}
+
+function render() {
+  const list = filtered();
+  const grid = $('#grid');
+  grid.innerHTML = '';
+  list.slice(0, state.visible).forEach((p) => grid.appendChild(card(p)));
+  $('#empty').classList.toggle('hidden', list.length > 0);
+  const more = $('#more');
+  more.classList.toggle('hidden', list.length <= state.visible);
+  if (list.length > state.visible) {
+    $('#btnMore').textContent = `Показать ещё (${list.length - state.visible})`;
+  }
+  const c = state.counts || {};
+  $('#stats').textContent = `кандидатов ${c.candidates || 0} · одобрено ${c.approved || 0} · отклонено ${c.rejected || 0}`;
+  updateSelCount();
+}
+
+function updateSelCount() {
+  $('#selCount').textContent = state.selected.size ? `выбрано ${state.selected.size}` : '';
+}
+
+async function load() {
+  const res = await fetch('/api/photos', { cache: 'no-store' });
+  const data = await res.json();
+  state.photos = data.photos;
+  state.decisions = data.decisions || {};
+  state.counts = data.counts || {};
+  $('#profile').textContent = data.profile ? '· ' + data.profile : '';
+  render();
+}
+
+async function decide(id, decision) {
+  state.decisions[id] = { decision };
+  await fetch('/api/decision', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, decision }),
+  });
+  state.counts = (await (await fetch('/api/photos', { cache: 'no-store' })).json()).counts;
+  render();
+  if (state.current === id) openLightbox(id, true);
+}
+
+function openLightbox(id, keepScroll) {
+  const p = state.photos.find((x) => x.id === id);
+  if (!p) return;
+  state.current = id;
+  $('#lb').classList.add('open');
+  $('#lbImg').src = p.full;
+  $('#lbTitle').textContent = `${p.video_id} · ${p.timecode.toFixed(2)}s`;
+  $('#lbSub').innerHTML = `<a href="${p.url}" target="_blank" rel="noreferrer">${p.url}</a>`;
+  $('#lbTags').innerHTML = p.categories.map((c) => `<span class="chip on">${c}</span>`).join('');
+  const m = p.metrics;
+  $('#lbKv').innerHTML = `
+    <div class="k">Качество</div><div>${p.score.toFixed(3)}</div>
+    <div class="k">Vision quality</div><div>${m.capture_quality.toFixed(3)}</div>
+    <div class="k">Резкость</div><div>${m.sharpness.toFixed(0)}</div>
+    <div class="k">Яркость</div><div>${m.brightness.toFixed(0)}</div>
+    <div class="k">Yaw / Roll</div><div>${m.yaw_deg.toFixed(1)}° / ${m.roll_deg.toFixed(1)}°</div>
+    <div class="k">Улыбка</div><div>${m.smile.toFixed(2)}</div>
+    <div class="k">Лицо в кадре</div><div>${(m.face_h * 100).toFixed(0)}% высоты</div>
+    <div class="k">Текст на лице</div><div>${(m.text_overlap * 100).toFixed(1)}%</div>
+    <div class="k">Текст в кадре</div><div>${((m.text_area || 0) * 100).toFixed(1)}%</div>`;
+  if (p.crop) {
+    $('#lbCrop').src = p.crop;
+    $('#lbCropBox').classList.remove('hidden');
+  } else {
+    $('#lbCropBox').classList.add('hidden');
+  }
+}
+
+function closeLightbox() {
+  $('#lb').classList.remove('open');
+  state.current = null;
+}
+
+function step(dir) {
+  const list = filtered();
+  if (!list.length) return;
+  const idx = list.findIndex((p) => p.id === state.current);
+  const next = list[(idx + dir + list.length) % list.length];
+  if (next) openLightbox(next.id);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!state.current) return;
+  if (e.key === 'Escape') closeLightbox();
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'a' || e.key === 'ф') decide(state.current, 'approved');
+  else if (e.key === 'r' || e.key === 'к') decide(state.current, 'rejected');
+});
+
+$('#fPose').addEventListener('change', (e) => { state.filters.pose = e.target.value; state.visible = 300; render(); });
+$('#fExpr').addEventListener('change', (e) => { state.filters.expr = e.target.value; state.visible = 300; render(); });
+$('#fFrame').addEventListener('change', (e) => { state.filters.frame = e.target.value; state.visible = 300; render(); });
+$('#fDecision').addEventListener('change', (e) => { state.filters.decision = e.target.value; state.visible = 300; render(); });
+$('#fText').addEventListener('change', (e) => { state.filters.text = e.target.value; state.visible = 300; render(); });
+$('#fSort').addEventListener('change', (e) => { state.filters.sort = e.target.value; state.visible = 300; render(); });
+$('#fSearch').addEventListener('input', (e) => { state.filters.search = e.target.value; state.visible = 300; render(); });
+$('#btnMore').addEventListener('click', () => { state.visible += 300; render(); });
+$('#btnAll').addEventListener('click', () => {
+  filtered().forEach((p) => state.selected.add(p.id));
+  render();
+});
+$('#btnNone').addEventListener('click', () => { state.selected.clear(); render(); });
+$('#lbApprove').addEventListener('click', () => state.current && decide(state.current, 'approved'));
+$('#lbReject').addEventListener('click', () => state.current && decide(state.current, 'rejected'));
+$('#lbReset').addEventListener('click', () => state.current && decide(state.current, 'pending'));
+$('#lbPrev').addEventListener('click', () => step(-1));
+$('#lbNext').addEventListener('click', () => step(1));
+$('#lb').addEventListener('click', (e) => { if (e.target.id === 'lb' || e.target.classList.contains('stage')) closeLightbox(); });
+
+$('#btnExport').addEventListener('click', async () => {
+  let ids = [...state.selected];
+  if (!ids.length) {
+    ids = state.photos.filter((p) => decisionOf(p.id) === 'approved').map((p) => p.id);
+  }
+  if (!ids.length) { toast('Нет выбранных или одобренных фотографий'); return; }
+  const res = await fetch('/api/export', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+  });
+  const data = await res.json();
+  toast(data.ok ? `Экспортировано ${data.exported} фото в output/selected/` : 'Ошибка экспорта');
+});
+
+load();
+</script>
+</body>
+</html>
